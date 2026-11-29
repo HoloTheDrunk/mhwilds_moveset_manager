@@ -1,21 +1,21 @@
 local Manager = require("lib.moveset_manager")
 
 ---@class GameState
----@field player_mgr REManagedObject
----@field player? REManagedObject
----@field hunter_character? REManagedObject
----@field weapon_type? integer
----@field weapon_handling? REManagedObject
 local GameState = {}
 GameState.__index = GameState
 function GameState.new()
   return setmetatable({
-    player_mgr = sdk.get_managed_singleton("app.PlayerManager") --[[@as REManagedObject]]
+    player_mgr = sdk.get_managed_singleton("app.PlayerManager")
   } --[[@as GameState]], GameState)
 end
 
 ---@return boolean success false if something failed to get initialized
 function GameState:init()
+  if not self.player_mgr then
+    self.player_mgr = sdk.get_managed_singleton("app.PlayerManager")
+  end
+  if not self.player_mgr then return false end
+
   if not self.player then
     self.player = self.player_mgr:call("getMasterPlayer")
   end

@@ -124,7 +124,7 @@ re.on_frame(function()
         local action = state.actions[i]
         local text = string.format("%d: %d", action[1], action[2])
         draw.text(text, screen_size.x / 2,
-          screen_size.y - (font_size * 1.2 * 10) + font_size * 1.2 * (top - i),
+          screen_size.y - (font_size * 1.2 * 12) + font_size * 1.2 * (top - i),
           0xffffffff)
       end
     end
