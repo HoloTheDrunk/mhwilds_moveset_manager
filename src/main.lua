@@ -92,6 +92,10 @@ end
 re.on_frame(function()
   if not state.game:init() then return end
 
+  if state.pending_registers then
+    state:update_external_mods()
+  end
+
   if state.prev_swap then
     for _, effect in ipairs(state.prev_swap.modifiers.effects) do
       if perform_on_swap_effects and effect.on_swap then
@@ -142,10 +146,8 @@ re.on_draw_ui(function()
     imgui.same_line()
     if imgui.button("Load config") then state.manager:load_config() end
 
-    local success, err = pcall(state.manager.draw_ui, state.manager)
-    if not success then
-      imgui.text("Failed to render state.manager: " .. err)
-    end
+    local success, ret = pcall(state.manager.draw_ui, state.manager, state.external)
+    if success and ret then state:update_external_mods() end
 
     if state.game.weapon_type then
       local tbl = state.manager.weapons[state.game.weapon_type]
@@ -178,6 +180,13 @@ re.on_draw_ui(function()
 
         if state.game.weapon_type then
           imgui.text("Weapon: " .. tostring(state.game.weapon_type))
+          local mv = state.manager:get_active_moveset(state.game.weapon_type)
+          local active = state.manager.weapons[ state.game.weapon_type --[[@as Weapon]] ].active
+          if mv then
+            imgui.text(string.format("Active moveset: %s (%s)", active, mv.name))
+          else
+            imgui.text("No active moveset")
+          end
         end
       end
 

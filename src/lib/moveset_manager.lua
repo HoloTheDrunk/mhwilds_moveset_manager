@@ -125,6 +125,7 @@ function Manager:get_active_moveset(weapon_type)
   return weapon_movesets.movesets[weapon_movesets.active]
 end
 
+---@return boolean changed
 function Manager:draw_ui()
   if #self.errors > 0 then
     imgui.text("Error: " .. self.errors[#self.errors])
@@ -139,14 +140,17 @@ function Manager:draw_ui()
 
     local changed, selection = imgui.combo(weapon_name[weapon], (tbl.active or 0) + 1, names)
     if changed then
-      print(selection)
       if selection == 1 then
         tbl.active = nil
       else
         tbl.active = selection - 1
       end
+
+      return changed
     end
   end
+
+  return false
 end
 
 return Manager

@@ -61,6 +61,7 @@ end
 ---@field game GameState
 ---@field manager Manager
 ---@field external table<string, ExternalMod>
+---@field pending_registers boolean
 ---@field control Control
 ---@field actions Action[]
 ---@field swaps integer[]
@@ -77,15 +78,47 @@ function ModState.new()
     {
       settings = {
         enabled = true,
-        debug = true,
+        debug = false,
       },
       game = GameState.new(),
       manager = manager,
       external = {},
+      pending_registers = false,
       control = Control.new(),
       actions = {},
       swaps = {},
     } --[[@as ModState]], ModState)
+end
+
+---@param mod_name string
+---@param attributes table<string, number> Values that need to be exposed to moveswap files.
+---@return table<string, number> attributes A reference to the attributes table, just for ergonomic reasons.
+function ModState:register_external_mod(mod_name, attributes)
+  self.external[mod_name] = { enabled = false, attributes = attributes }
+  self.pending_registers = true
+  return attributes
+end
+
+---Enable/disable external mods based on the current moveset.
+function ModState:update_external_mods()
+  self.pending_registers = false
+
+  -- Disable everything
+  for _, ext in pairs(self.external) do
+    ext.enabled = false
+  end
+
+  -- Enable just the current moveset's mods
+  local mv = self.manager:get_active_moveset(self.game.weapon_type)
+  if mv then
+    for _, mod in ipairs(mv.required_mods) do
+      local ext = self.external[mod]
+      if ext then
+        ext.enabled = true
+      else
+      end
+    end
+  end
 end
 
 ---@param action Action

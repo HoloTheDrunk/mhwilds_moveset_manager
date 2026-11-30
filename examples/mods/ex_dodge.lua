@@ -1,4 +1,6 @@
 local mod_name = "ex_dodge"
+local LS_ID = 3
+
 ---@type MovesetManagerState
 local state = nil
 ---@class Attributes
@@ -10,6 +12,12 @@ local max_dodges = 5
 local charge_per_dodge = 10
 ---@type Vector2f?
 local screen_size = nil
+local colors = {
+  background = 0x77444444,
+  partial = 0xffff0000,
+  fill = 0xff339bff,
+  border = 0xff45b8ff,
+}
 
 ---@return Vector2f? size in pixels
 local function get_screen_size()
@@ -38,18 +46,28 @@ local function init()
   -- Initialize our mod's attributes that need to be available from within a moveswap
   if not state and MovesetManagerState then
     state = MovesetManagerState --[[@as MovesetManagerState]]
-    state.external[mod_name] = { attributes = { dodges = max_dodges, dodge_charge = 0 } }
-    attributes = state.external[mod_name].attributes
+    attributes = state:register_external_mod(mod_name, { dodges = max_dodges, dodge_charge = 0 })
   end
 
   return MovesetManagerState ~= nil
+end
+
+---@return boolean
+local function enabled()
+  return state.external[mod_name] ~= nil
+      and state.external[mod_name].enabled
 end
 
 sdk.hook(
   sdk.find_type_definition("app.cEnemyStockDamage")
   :get_method("stockDamageDetail") --[[@as REMethodDefinition]],
   function(args)
-    if not state.game.hunter_character then return end
+    if not init()
+        or not state.game.hunter_character
+        or state.game.weapon_type ~= LS_ID
+        or not enabled() then
+      return
+    end
 
     local hit_info = sdk.to_managed_object(args[3])
     if not hit_info then return end
@@ -69,7 +87,7 @@ sdk.hook(
 )
 
 re.on_frame(function()
-  if not init() or not screen_size then return end
+  if not init() or not enabled() or not screen_size then return end
 
   -- Pixel size of a square on a 1440p monitor
   local u = 50 * screen_size.x / 2560
@@ -79,7 +97,7 @@ re.on_frame(function()
   local sy = screen_size.y - u * 1.5
 
   -- Draw the bar's background
-  draw.filled_rect(sx, sy, u * 1.1 * (max_dodges - 1) + u, u, 0x77444444)
+  draw.filled_rect(sx, sy, u * 1.1 * (max_dodges - 1) + u, u, colors.background)
 
   local i = 1
   -- Draw the bordered squares for available dodges
@@ -89,14 +107,14 @@ re.on_frame(function()
     local y = sy
     -- Border Offset
     local bo = u / 25
-    draw.filled_rect(x - bo, y - bo, u + 2 * bo, u + 2 * bo, 0xff45b8ff)
-    draw.filled_rect(x, y, u, u, 0xff339bff)
+    draw.filled_rect(x - bo, y - bo, u + 2 * bo, u + 2 * bo, colors.border)
+    draw.filled_rect(x, y, u, u, colors.fill)
     i = i + 1
   end
   -- Draw the current progress to the next square
   if attributes.dodge_charge > 0 then
     local progress = attributes.dodge_charge / charge_per_dodge
-    draw.filled_rect(sx + u * 1.1 * (i - 1), sy, progress * u, u, 0xffff0000)
+    draw.filled_rect(sx + u * 1.1 * (i - 1), sy, progress * u, u, colors.partial)
   end
 end)
 
@@ -106,8 +124,11 @@ re.on_draw_ui(function()
   imgui.text("Example mod to illustrate Moveset Manager mod integration.")
   imgui.text("Replaces post-attack dodges with evade mantle dodges. Charges build up with each attack.")
   if attributes then
-    imgui.text(string.format("Dodges: %s", tostring(attributes.dodges)))
-    imgui.text(string.format("Dodge charge: %s", tostring(attributes.dodges)))
+    imgui.separator()
+    imgui.text(string.format("Enabled: %s", state.external[mod_name].enabled))
+    imgui.text(string.format("Dodges: %s / %s", attributes.dodges, max_dodges))
+    imgui.text(string.format("Dodge charge: %s / %s", attributes.dodge_charge, charge_per_dodge))
+    imgui.text(string.format("Weapon Type: %s (expected %s)", state.game.weapon_type, LS_ID))
   end
 
   imgui.tree_pop()

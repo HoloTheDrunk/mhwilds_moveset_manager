@@ -1,3 +1,4 @@
+local dump = require("lib.utils.pprint").dump
 local data = require("lib.data")
 local Weapon, weapon_name = data.Weapon, data.weapon_name
 
@@ -82,6 +83,7 @@ local Weapon, weapon_name = data.Weapon, data.weapon_name
 ---@field weapon Weapon
 ---@field swaps Swap[]
 ---@field description string?
+---@field required_mods string[]
 local Moveset = {}
 Moveset.__index = Moveset
 
@@ -91,11 +93,34 @@ Moveset.__index = Moveset
 ---@param description string?
 ---@return Moveset
 function Moveset.new(name, weapon, swaps, description)
+  --Get the names of all required mods
+  ---@type table<string, boolean>
+  local mod_set = {}
+  for _, swap in ipairs(swaps) do
+    for _, check in ipairs(swap.modifiers.checks) do
+      if check["mod"] then
+        mod_set[check["mod"]] = true
+      end
+    end
+
+    for _, effect in ipairs(swap.modifiers.effects) do
+      if effect["mod"] then
+        mod_set[effect["mod"]] = true
+      end
+    end
+  end
+
+  local required_mods = {}
+  for k, _ in pairs(mod_set) do
+    required_mods[#required_mods + 1] = k
+  end
+
   return setmetatable({
     name = name,
     weapon = weapon,
     swaps = swaps,
     description = description,
+    required_mods = required_mods,
   }, Moveset)
 end
 
@@ -168,11 +193,12 @@ function Moveset:__tostring()
       end
     end
   end
+
   return string.format([[Moveset {
   name: %s,
   weapon: %d (%s),
   swaps: %s,
-  description: %s
+  description: %s,
 }]], self.name, self.weapon, weapon_name[self.weapon], swaps_str, description)
 end
 
