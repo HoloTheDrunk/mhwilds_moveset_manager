@@ -70,6 +70,10 @@ if change_action_req_method then
 
       call_processed = true
 
+      for _, callback in ipairs(state.swap_callbacks) do
+        callback(swap)
+      end
+
       sdk.set_native_field(action_id, action_id_type, "_Category", swap.to[1])
       sdk.set_native_field(action_id, action_id_type, "_Index", swap.to[2])
 

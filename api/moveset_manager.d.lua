@@ -20,3 +20,7 @@ MovesetManagerState = {}
 ---@param attributes table<string, number> Values that need to be exposed to moveswap files.
 ---@return table<string, number> attributes A reference to the attributes table, just for ergonomic reasons.
 function MovesetManagerState:register_external_mod(mod_name, attributes) end
+
+---@param fn fun(swap: Swap): nil A function to be run every time a swap happens.
+---@return nil
+function MovesetManagerState:register_swap_callback(fn) end

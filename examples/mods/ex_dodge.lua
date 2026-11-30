@@ -1,23 +1,32 @@
 local mod_name = "ex_dodge"
 local LS_ID = 3
 
----@type MovesetManagerState
-local state = nil
----@class Attributes
----@field dodges integer
----@field dodge_charge integer
-local attributes = nil
-
 local max_dodges = 5
 local charge_per_dodge = 10
----@type Vector2f?
-local screen_size = nil
 local colors = {
   background = 0x77444444,
   partial = 0xffff0000,
   fill = 0xff339bff,
   border = 0xff45b8ff,
 }
+
+---Tracks when a charges were used to play an animation.
+---@type {time: integer, index: integer}[]
+local used_charges = {}
+local animation_duration = 2.
+
+---@type MovesetManagerState
+local state = nil
+
+---@class Attributes
+---@field dodges integer
+---@field dodge_charge integer
+
+---Is technically nil for a short while but it's not worth the trouble.
+---@type Attributes
+local attributes = nil
+---@type Vector2f?
+local screen_size = nil
 
 ---@return Vector2f? size in pixels
 local function get_screen_size()
@@ -37,6 +46,12 @@ local function get_screen_size()
   return Vector2f.new(size:get_field("w"), size:get_field("h"))
 end
 
+---@return boolean
+local function enabled()
+  return state.external[mod_name] ~= nil
+      and state.external[mod_name].enabled
+end
+
 ---@return boolean initialized
 local function init()
   if not screen_size then
@@ -47,15 +62,16 @@ local function init()
   if not state and MovesetManagerState then
     state = MovesetManagerState --[[@as MovesetManagerState]]
     attributes = state:register_external_mod(mod_name, { dodges = max_dodges, dodge_charge = 0 })
+    state:register_swap_callback(function(swap)
+      if not init() or not enabled() then return end
+
+      if swap.to[1] == 1 and swap.to[2] == 167 then
+        used_charges[#used_charges + 1] = { time = os.clock(), index = attributes.dodges }
+      end
+    end)
   end
 
   return MovesetManagerState ~= nil
-end
-
----@return boolean
-local function enabled()
-  return state.external[mod_name] ~= nil
-      and state.external[mod_name].enabled
 end
 
 sdk.hook(
@@ -98,6 +114,22 @@ re.on_frame(function()
 
   -- Draw the bar's background
   draw.filled_rect(sx, sy, u * 1.1 * (max_dodges - 1) + u, u, colors.background)
+
+  -- Draw the used charge animations
+  local delete_charges = 0
+  for _, charge in ipairs(used_charges) do
+    local progress = (os.clock() - charge.time) / animation_duration
+    if progress > 1 then
+      delete_charges = delete_charges + 1
+    else
+      local x = sx + u * 1.1 * (charge.index - 1)
+      local c = math.floor(0xaa * (1 - progress)) << (4 * 6)
+      draw.filled_rect(x, sy, u, u, c + 0xffffff)
+    end
+  end
+  for _ = 1, delete_charges do
+    table.remove(used_charges, 1)
+  end
 
   local i = 1
   -- Draw the bordered squares for available dodges

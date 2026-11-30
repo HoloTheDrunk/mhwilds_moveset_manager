@@ -62,6 +62,7 @@ end
 ---@field manager Manager
 ---@field external table<string, ExternalMod>
 ---@field pending_registers boolean
+---@field swap_callbacks (fun(swap: Swap): nil)[]
 ---@field control Control
 ---@field actions Action[]
 ---@field swaps integer[]
@@ -84,6 +85,7 @@ function ModState.new()
       manager = manager,
       external = {},
       pending_registers = false,
+      swap_callbacks = {},
       control = Control.new(),
       actions = {},
       swaps = {},
@@ -119,6 +121,12 @@ function ModState:update_external_mods()
       end
     end
   end
+end
+
+---@param fn fun(swap: Swap): nil A function to be run every time a swap happens.
+---@return nil
+function ModState:register_swap_callback(fn)
+  self.swap_callbacks[#self.swap_callbacks + 1] = fn
 end
 
 ---@param action Action
