@@ -1,22 +1,11 @@
-local Manager = require("moveset_manager")
+local ModState = require("lib.state")
+local state = ModState.new()
+MovesetManagerState = state
 
-local settings = {
-  enabled = true,
-  debug = true,
-}
+local Logger = require("lib.utils.logger")
+Logger:set_name("Moveset Manager")
 
-local game = {
-  ---@type REManagedObject
-  player_mgr = sdk.get_managed_singleton("app.PlayerManager") --[[@as REManagedObject]],
-  ---@type REManagedObject?
-  player = nil,
-  ---@type REManagedObject?
-  hunter_character = nil,
-}
-
-local manager = Manager.new()
-manager:load_movesets()
-manager:load_config()
+local get_screen_size = require("lib.utils.engine").get_screen_size
 
 local hunter_type = sdk.find_type_definition("app.HunterCharacter")
 local change_action_req_method = hunter_type and
@@ -24,158 +13,148 @@ local change_action_req_method = hunter_type and
 
 local action_id_type = sdk.find_type_definition("ace.ACTION_ID") --[[@as RETypeDefinition]]
 
----@type integer?
-local weapon_type = nil
-local current_action = nil
-local actions = {}
-
-local modifiers = {
-  final = false,
-  ---@type number?
-  ts = nil,
-  ---@type number?
-  g = nil,
-}
-
-local prev = {
-  ---@type [integer, integer]
-  ---We can safely assume people will do *something* before a replaced action.
-  move = nil,
-  ---@type integer?
-  swap = nil,
-}
+-- Avoid recursive calling by only processing each call once.
+local call_processed = false
+local perform_on_swap_effects = false
 
 if change_action_req_method then
-  sdk.hook(change_action_req_method, function(args)
-    local ret = sdk.PreHookResult.CALL_ORIGINAL
+  sdk.hook(change_action_req_method,
+    function(args)
+      if not state.settings.enabled then return end
+      if not state.game:init() then return end
 
-    if not settings.enabled then goto finish end
+      if state.control.final then
+        state.control.final = false
+        return
+      end
 
-    if modifiers.final then
-      modifiers.final = false
-      goto finish
-    end
+      if not state.game.hunter_character or state.game.hunter_character ~= sdk.to_managed_object(args[2]) then
+        return
+      end
 
-    if not game.hunter_character or game.hunter_character ~= sdk.to_managed_object(args[2]) then goto finish end
+      if not state.game:update_weapon() then return end
 
-    ---@type boolean, integer?
-    _, weapon_type = pcall(game.hunter_character.call, game.hunter_character, "get_WeaponType")
-    if not weapon_type then return end
-
-    do
-      modifiers.g = nil
-      modifiers.ts = nil
-
+      -- Get requested move IDs
       local action_id = args[4]
+
+      ---@type integer
       local category = sdk.get_native_field(action_id, action_id_type, "_Category")
+      ---@type integer
       local index = sdk.get_native_field(action_id, action_id_type, "_Index")
 
-      current_action = { category = category, index = index }
-
-      local tbl = manager.weapons[weapon_type]
-      if not tbl or not tbl.active then goto finish end
-
-      local moveset = tbl.movesets[tbl.active]
-      local swap = moveset:get_swap(category, index, prev.move, prev.swap)
-      if swap then
-        prev.swap = swap.id
-        modifiers.final = swap.modifiers.final and swap.modifiers.final.enabled
-        if swap.modifiers.gravity and swap.modifiers.gravity.enabled then
-          modifiers.g = swap.modifiers.gravity.g2
-        end
-        if swap.modifiers.time_scale and swap.modifiers.time_scale.enabled then
-          modifiers.ts = swap.modifiers.time_scale.ts
-        end
-
-        sdk.set_native_field(action_id, action_id_type, "_Category", swap.to[1])
-        sdk.set_native_field(action_id, action_id_type, "_Index", swap.to[2])
-        game.hunter_character:call(
-          "changeActionRequest(app.AppActionDef.LAYER, ace.ACTION_ID, System.Boolean)",
-          args[3], action_id, args[5])
-
-        ret = sdk.PreHookResult.SKIP_ORIGINAL
+      if call_processed then
+        state:log_action({ category, index })
+        return
       end
-    end
 
-    ::finish::
-    if current_action then
-      prev.move = { current_action.category, current_action.index }
+      local moveset = state.manager:get_active_moveset(state.game.weapon_type)
+      if not moveset then
+        state.prev_swap = nil
+        state:log_action({ category, index })
+        return
+      end
+
+      local swap = moveset:get_swap(category, index, state)
+      if not swap then
+        state.prev_swap = nil
+        state:log_action({ category, index })
+        return
+      end
+
+      state:log_swap(swap)
+
+      Logger:log("info", string.format("Swap: %d %d => %d %d", swap.from[1], swap.from[2], swap.to[1], swap.to[2]),
+        "main")
+
+      state.control.final = swap.modifiers.final and swap.modifiers.final.enabled or false
+
+      call_processed = true
+
+      for _, callback in ipairs(state.swap_callbacks) do
+        callback(swap)
+      end
+
+      sdk.set_native_field(action_id, action_id_type, "_Category", swap.to[1])
+      sdk.set_native_field(action_id, action_id_type, "_Index", swap.to[2])
+
+      state.game.hunter_character:call(
+        "changeActionRequest(app.AppActionDef.LAYER, ace.ACTION_ID, System.Boolean)",
+        args[3], action_id, args[5])
+
+      state:log_action({ swap.to[1], swap.to[2] })
+
+      perform_on_swap_effects = true
+
+      return sdk.PreHookResult.SKIP_ORIGINAL
+    end,
+    function()
+      call_processed = false
     end
-    return ret
-  end)
+  )
 end
 
 re.on_frame(function()
-  if not game.player then
-    game.player = game.player_mgr:call("getMasterPlayer")
+  if not state.game:init() then return end
+
+  if state.pending_registers then
+    state:update_external_mods()
   end
 
-  if game.player and not game.hunter_character then
-    game.hunter_character = game.player:call("get_Character")
-  end
+  if state.prev_swap then
+    for _, effect in ipairs(state.prev_swap.modifiers.effects) do
+      if perform_on_swap_effects and effect.on_swap then
+        effect:on_swap(state)
+      end
 
-  if game.player then
-    -- NaN check
-    if modifiers.ts ~= modifiers.ts then modifiers.ts = 1 end
-    game.player
+      if effect.on_frame then
+        effect:on_frame(state)
+      end
+    end
+    perform_on_swap_effects = false
+  else
+    -- Reset important game state
+    state.game.hunter_character:call("set_Gravity2", -9.81)
+    state.game.player
         :call("get_Controller")
         :call("get_GameObject")
-        :call("set_TimeScale", modifiers.ts and modifiers.ts + 0.0001 or 1.)
+        :call("set_TimeScale", 1.)
   end
 
-  if game.hunter_character and modifiers.g then
-    -- NaN check
-    if modifiers.g ~= modifiers.g then modifiers.g = 1 end
-    game.hunter_character:call("set_Gravity2", -9.81 * modifiers.g)
+  if state.settings.debug then
+    if #state.actions > 0 then
+      local screen_size = get_screen_size()
+      if not screen_size then return end
+
+      local top = #state.actions
+      local bottom = math.max(1, #state.actions - 10)
+      local font_size = imgui.get_default_font_size()
+      for i = top, bottom, -1 do
+        local action = state.actions[i]
+        local text = string.format("%d: %d", action[1], action[2])
+        draw.text(text, screen_size.x / 2,
+          screen_size.y - (font_size * 1.2 * 12) + font_size * 1.2 * (top - i),
+          0xffffffff)
+      end
+    end
   end
 end)
 
 re.on_draw_ui(function()
   if imgui.tree_node("Moveset Manager") then
-    _, settings.enabled = imgui.checkbox("Enable", settings.enabled)
-    imgui.text(string.format("TimeScale: %s (%s)", tostring(type(modifiers.ts)), modifiers.ts))
-    imgui.begin_disabled(not settings.enabled)
+    _, state.settings.enabled = imgui.checkbox("Enable", state.settings.enabled)
+    imgui.begin_disabled(not state.settings.enabled)
 
-    if imgui.button("Reload") then
-      ---@type table<Weapon, string>
-      local active = {}
-      for id, sets in pairs(manager.weapons) do
-        if sets.active then
-          active[id] = sets.movesets[sets.active].name
-        end
-      end
-      manager:clear()
-      manager:load_movesets()
-      for weapon, name in pairs(active) do
-        if not manager.weapons[weapon] then manager.weapons[weapon] = { movesets = {} } end
-        for i, mv in ipairs(manager.weapons[weapon].movesets) do
-          if mv.name == name then
-            manager.weapons[weapon].active = i
-            break
-          end
-        end
-      end
-    end
-
+    if imgui.button("Reload") then state.manager:reload() end
     imgui.same_line()
-
-    if imgui.button("Save config") then
-      manager:save_config()
-    end
-
+    if imgui.button("Save config") then state.manager:save_config() end
     imgui.same_line()
+    if imgui.button("Load config") then state.manager:load_config() end
 
-    if imgui.button("Load config") then
-      manager:load_config()
-    end
+    local success, ret = pcall(state.manager.draw_ui, state.manager, state.external)
+    if success and ret then state:update_external_mods() end
 
-    local success, err = pcall(manager.draw_ui, manager)
-    if not success then
-      imgui.text("Failed to render manager: " .. err)
-    end
-
-    if weapon_type then
-      local tbl = manager.weapons[weapon_type]
+    if state.game.weapon_type then
+      local tbl = state.manager.weapons[state.game.weapon_type]
       if tbl and tbl.active then
         imgui.text(tbl.movesets[tbl.active].name)
         if tbl.movesets[tbl.active].description then
@@ -184,20 +163,44 @@ re.on_draw_ui(function()
       end
     end
 
-    _, settings.debug = imgui.checkbox("Enable debug", settings.debug)
-    if settings.debug then
-      if weapon_type then
-        imgui.text("Weapon: " .. tostring(weapon_type))
+    _, state.settings.debug = imgui.checkbox("Enable debug", state.settings.debug)
+    if state.settings.debug then
+      if state.game.weapon_type and imgui.collapsing_header("Moveset") then
+        local mv = state.manager:get_active_moveset(state.game.weapon_type)
+        imgui.text(tostring(mv))
       end
-      if current_action and (#actions == 0 or actions[#actions].category ~= current_action.category or actions[#actions].index ~= current_action.index) then
-        actions[#actions + 1] = current_action
-      end
-      if #actions > 0 then
-        imgui.separator()
 
-        for i = #actions, math.max(1, #actions - 10), -1 do
-          local action = actions[i]
-          imgui.text(string.format("%d: %d", action.category, action.index))
+      Logger:on_draw_ui()
+
+      if state.game:init() and imgui.collapsing_header("Stats") then
+        imgui.text(string.format("TimeScale: %s",
+          state.game.player
+          :call("get_Controller")
+          :call("get_GameObject")
+          :call("get_TimeScale")
+        ))
+        imgui.text(string.format("ActionMotionSpeed: %s", state.game.hunter_character:call("get_ActionMotionSpeed")))
+        imgui.text(string.format("Gravity: %s", state.game.hunter_character:call("get_Gravity2")))
+
+        if state.game.weapon_type then
+          imgui.text("Weapon: " .. tostring(state.game.weapon_type))
+          local mv = state.manager:get_active_moveset(state.game.weapon_type)
+          local active = state.manager.weapons[ state.game.weapon_type --[[@as Weapon]] ].active
+          if mv then
+            imgui.text(string.format("Active moveset: %s (%s)", active, mv.name))
+          else
+            imgui.text("No active moveset")
+          end
+        end
+      end
+
+      if imgui.collapsing_header("Action Log") and #state.actions > 0 then
+        local top = #state.actions
+        local bottom = math.max(1, #state.actions - 10)
+        for i = top, bottom, -1 do
+          local action = state.actions[i]
+          local text = string.format("%d: %d", action[1], action[2])
+          imgui.text(text)
         end
       end
     end

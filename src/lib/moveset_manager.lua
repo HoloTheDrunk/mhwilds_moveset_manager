@@ -1,10 +1,10 @@
 ---! Moveset Manager
 ---! Defines a standard structure for action swap mods.
 
-local moveset_lib = require("moveset")
-local Weapon, weapon_name = moveset_lib.Weapon, moveset_lib.weapon_name
+local data = require("lib.data")
+local Weapon, weapon_name = data.Weapon, data.weapon_name
 
-local Parser = require("parser")
+local Parser = require("lib.parser")
 
 ---@class WeaponMovesets
 ---@field movesets Moveset[]
@@ -50,6 +50,10 @@ function Manager:load_config()
       return
     end
     local mvs = self.weapons[wp]
+    if not mvs then
+      self.weapons[wp] = { movesets = {} }
+      mvs = self.weapons[wp]
+    end
     for i, mv in ipairs(mvs.movesets) do
       if mv.name == name then
         mvs.active = i
@@ -92,6 +96,36 @@ function Manager:register(moveset)
   return true
 end
 
+function Manager:reload()
+  ---@type table<Weapon, string>
+  local active = {}
+  for id, sets in pairs(self.weapons) do
+    if sets.active then
+      active[id] = sets.movesets[sets.active].name
+    end
+  end
+  self:clear()
+  self:load_movesets()
+  for weapon, name in pairs(active) do
+    if not self.weapons[weapon] then self.weapons[weapon] = { movesets = {} } end
+    for i, mv in ipairs(self.weapons[weapon].movesets) do
+      if mv.name == name then
+        self.weapons[weapon].active = i
+        break
+      end
+    end
+  end
+end
+
+---@param weapon_type Weapon
+---@return Moveset?
+function Manager:get_active_moveset(weapon_type)
+  local weapon_movesets = self.weapons[weapon_type]
+  if not weapon_movesets or not weapon_movesets.active then return end
+  return weapon_movesets.movesets[weapon_movesets.active]
+end
+
+---@return boolean changed
 function Manager:draw_ui()
   if #self.errors > 0 then
     imgui.text("Error: " .. self.errors[#self.errors])
@@ -106,14 +140,17 @@ function Manager:draw_ui()
 
     local changed, selection = imgui.combo(weapon_name[weapon], (tbl.active or 0) + 1, names)
     if changed then
-      print(selection)
       if selection == 1 then
         tbl.active = nil
       else
         tbl.active = selection - 1
       end
+
+      return changed
     end
   end
+
+  return false
 end
 
 return Manager

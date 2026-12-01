@@ -8,10 +8,12 @@ local Token = {
   ["!"] = 6,
   ["-"] = 7,
   ["="] = 8,
-  [">"] = 8,
-  ["|"] = 9,
-  ["_"] = 10,
-  ["."] = 11,
+  [">"] = 9,
+  ["<"] = 10,
+  ["|"] = 11,
+  ["_"] = 12,
+  ["."] = 13,
+  ["%"] = 14,
   MAX_TOK = 100,
   IDENTIFIER = 101,
   NUMBER = 102,
@@ -43,6 +45,8 @@ local function is_whitespace(char)
   return #char == 1
       and char == " " or char == "\n" or char == "\r" or char == "\t"
 end
+
+local debug_enabled = (os.getenv and os.getenv("DEBUG")) ~= nil
 
 ---@class LexedToken
 ---@field tok Token
@@ -130,6 +134,10 @@ function Lexer:next()
     self._tok_index = self._tok_index + 1
   end
 
+  if debug_enabled then
+    print(self:debug_tokens())
+  end
+
   return peeked
 end
 
@@ -150,7 +158,7 @@ end
 function Lexer:_lex_identifier()
   local start = self.index
   self:_read()
-  while is_alpha(self._buf) or is_number(self._buf) do
+  while is_alpha(self._buf) or is_number(self._buf) or self._buf == "_" do
     self:_read()
   end
   self._buf = ""
@@ -205,6 +213,18 @@ function Lexer:peek()
   end
 
   return self.tokens[#self.tokens]
+end
+
+function Lexer:debug_tokens()
+  local res = tostring(self._tok_index)
+  for i, tok in ipairs(self.tokens) do
+    if self._tok_index == i then
+      res = res .. " [" .. self:from_span(tok.span) .. "]"
+    else
+      res = res .. " " .. self:from_span(tok.span)
+    end
+  end
+  return res
 end
 
 return { Lexer = Lexer, Token = Token, tok_name = tok_name }
