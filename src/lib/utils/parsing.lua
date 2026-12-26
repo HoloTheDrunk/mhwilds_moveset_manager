@@ -106,10 +106,10 @@ end
 
 ---@enum ArgType
 local ArgType = {
-  INTEGER = 0,
-  NUMBER = 1,
-  IDENTIFIER = 2,
-  COMPARISON = 3,
+  INTEGER = 1,
+  NUMBER = 1 << 1,
+  IDENTIFIER = 1 << 2,
+  COMPARISON = 1 << 3,
 }
 
 ---@alias ModifierArgDef { name?: string, type: ArgType, target: ProcessingTarget }

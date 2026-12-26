@@ -1,5 +1,12 @@
 ---@meta
 
+---@class ModifierDocumentation
+---@field name string
+---@field args {name: string, type: ArgType, description: string?}[]
+---@field description string
+---@field example string Shows the modifier in a realistic use case.
+---@field counter_example string? Shows the modifier in a case where it might cause issues.
+
 ---@class Modifier
 ---@field enabled boolean
 Modifier = {}
@@ -18,6 +25,10 @@ function Modifier:name() end
 ---modifier arguments if relevant.
 ---@return string?
 function Modifier:description() end
+
+---Full documentation of the modifier.
+---@return ModifierDocumentation
+function Modifier:documentation() end
 
 ---Enable the mod and initialize whatever needs it.
 ---@return nil

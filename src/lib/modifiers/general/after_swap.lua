@@ -1,5 +1,6 @@
-local utils = require("lib.utils.parsing")
-local parse_args, ArgType = utils.parse_args, utils.ArgType
+local indoc = require("lib.utils.indoc").indoc
+local parsing = require("lib.utils.parsing")
+local parse_args, ArgType = parsing.parse_args, parsing.ArgType
 
 ---@class AfterSwap : Check
 ---@field id integer
@@ -29,6 +30,22 @@ end
 
 function AfterSwap:description()
   return "Only perform the swap this modifier is applied to after another swap."
+end
+
+function AfterSwap:documentation()
+  return {
+    name = self:name(),
+    args = { {
+      name = "swap_id",
+      type = ArgType.INTEGER,
+      description = "Swap ID to check for",
+    } },
+    description = self:description(),
+    example = indoc([[
+      1: 2 6 => 2 14
+      _: 2 6 => 2 22 | AfterSwap(1)
+    ]]),
+  } --[[@as ModifierDocumentation]]
 end
 
 function AfterSwap:enable()

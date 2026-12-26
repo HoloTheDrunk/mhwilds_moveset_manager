@@ -1,5 +1,6 @@
 local Logger = require("lib.utils.logger")
 
+local indoc = require("lib.utils.indoc").indoc
 local parsing = require("lib.utils.parsing")
 local ArgType, parse_args = parsing.ArgType, parsing.parse_args
 
@@ -38,6 +39,33 @@ end
 
 function SetExtern:description()
   return "Sets the desired attribute's value."
+end
+
+function SetExtern:documentation()
+  return {
+    name = self:name(),
+    args = {
+      {
+        name = "mod_name",
+        type = ArgType.IDENTIFIER,
+        description = "Name of the external mod this pertains to",
+      },
+      {
+        name = "attribute_name",
+        type = ArgType.IDENTIFIER,
+        description = "Name of the mod-defined attribute to set",
+      },
+      {
+        name = "value",
+        type = ArgType.NUMBER,
+        description = "New value of the attribute",
+      },
+    },
+    description = self:description(),
+    example = indoc([[
+      2 6 => 2 22 | SetExtern(my_mod, my_attrib, 5)
+    ]]),
+  } --[[@as ModifierDocumentation]]
 end
 
 function SetExtern:enable()

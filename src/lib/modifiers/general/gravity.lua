@@ -1,5 +1,6 @@
-local utils = require("lib.utils.parsing")
-local ArgType, parse_args = utils.ArgType, utils.parse_args
+local indoc = require("lib.utils.indoc").indoc
+local parsing = require("lib.utils.parsing")
+local ArgType, parse_args = parsing.ArgType, parsing.parse_args
 
 ---@class Gravity : Effect
 ---@field factor number
@@ -30,6 +31,21 @@ end
 
 function Gravity:description()
   return "Changes gravity during the swap this modifier is applied to."
+end
+
+function Gravity:documentation()
+  return {
+    name = self:name(),
+    args = { {
+      name = "multiplier",
+      type = ArgType.NUMBER,
+      description = "Gravity multiplier",
+    } },
+    description = self:description(),
+    example = indoc([[
+      2 34 => 2 34 | Gravity(0.2) | Final
+    ]]),
+  } --[[@as ModifierDocumentation]]
 end
 
 function Gravity:enable()

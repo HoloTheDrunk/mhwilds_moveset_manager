@@ -1,5 +1,6 @@
-local utils = require("lib.utils.parsing")
-local ArgType, parse_args = utils.ArgType, utils.parse_args
+local indoc = require("lib.utils.indoc").indoc
+local parsing = require("lib.utils.parsing")
+local ArgType, parse_args = parsing.ArgType, parsing.parse_args
 
 ---@class AfterMove : Check
 ---@field category integer
@@ -32,6 +33,28 @@ end
 
 function AfterMove:description()
   return "Only perform the swap this modifier is applied to after a specific move."
+end
+
+function AfterMove:documentation()
+  return {
+    name = self:name(),
+    args = {
+      {
+        name = "category",
+        type = ArgType.INTEGER,
+        description = "Motion category ID",
+      },
+      {
+        name = "index",
+        type = ArgType.INTEGER,
+        description = "Motion index within the category",
+      }
+    },
+    description = self:description(),
+    example = indoc([[
+      2 6 => 2 14 | AfterMove(2, 12)
+    ]]),
+  } --[[@as ModifierDocumentation]]
 end
 
 function AfterMove:enable()

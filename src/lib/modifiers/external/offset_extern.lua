@@ -1,5 +1,6 @@
 local Logger = require("lib.utils.logger")
 
+local indoc = require("lib.utils.indoc").indoc
 local parsing = require("lib.utils.parsing")
 local ArgType, parse_args = parsing.ArgType, parsing.parse_args
 
@@ -24,6 +25,7 @@ function OffsetExtern.parse(parser)
   local error = parse_args(parser, {
     { type = ArgType.IDENTIFIER, target = { res, "mod" } },
     { type = ArgType.IDENTIFIER, target = { res, "attrib" } },
+    -- TODO: make type a bitset to enable passing an identifier or a number
     { type = ArgType.NUMBER,     target = { res, "value" } },
   })
 
@@ -38,6 +40,33 @@ end
 
 function OffsetExtern:description()
   return "Offsets the desired attribute's value by an amount."
+end
+
+function OffsetExtern:documentation()
+  return {
+    name = self:name(),
+    args = {
+      {
+        name = "mod_name",
+        type = ArgType.IDENTIFIER,
+        description = "Name of the external mod this pertains to",
+      },
+      {
+        name = "attribute_name",
+        type = ArgType.IDENTIFIER,
+        description = "Name of the mod-defined attribute to offset",
+      },
+      {
+        name = "value",
+        type = ArgType.NUMBER,
+        description = "Amount to offset the attribute value by",
+      },
+    },
+    description = self:description(),
+    example = indoc([[
+      1 20 => 1 167 | OffsetExtern(my_mod, my_attrib, -1)
+    ]]),
+  } --[[@as ModifierDocumentation]]
 end
 
 function OffsetExtern:enable()

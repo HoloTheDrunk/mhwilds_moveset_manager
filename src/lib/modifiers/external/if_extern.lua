@@ -1,5 +1,6 @@
 local Logger = require("lib.utils.logger")
 
+local indoc = require("lib.utils.indoc").indoc
 local parsing = require("lib.utils.parsing")
 local ArgType, parse_args, Comparison = parsing.ArgType, parsing.parse_args, parsing.Comparison
 
@@ -36,7 +37,34 @@ function IfExtern:name()
 end
 
 function IfExtern:description()
-  return "Checks the external value."
+  return "Checks an attribute value defined by an external mod."
+end
+
+function IfExtern:documentation()
+  return {
+    name = self:name(),
+    args = {
+      {
+        name = "mod_name",
+        type = ArgType.IDENTIFIER,
+        description = "Name of the external mod this pertains to",
+      },
+      {
+        name = "attribute_name",
+        type = ArgType.IDENTIFIER,
+        description = "Name of the mod-defined attribute to check",
+      },
+      {
+        name = "comparison",
+        type = ArgType.COMPARISON,
+        description = "Check to perform on the attribute value",
+      },
+    },
+    description = self:description(),
+    example = indoc([[
+      1 20 => 1 167 | IfExtern(my_mod, my_attrib, >= 1)
+    ]]),
+  } --[[@as ModifierDocumentation]]
 end
 
 function IfExtern:enable()

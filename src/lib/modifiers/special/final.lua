@@ -1,3 +1,5 @@
+local indoc = require("lib.utils.indoc").indoc
+
 ---@class Final : Special
 local Final = {}
 Final.__index = Final
@@ -17,6 +19,18 @@ end
 
 function Final:description()
   return "Stops the swap chain after the swap this modifier is applied to."
+end
+
+function Final:documentation()
+  return {
+    name = self:name(),
+    args = {},
+    description = self:description(),
+    example = indoc([[
+      2 6 => 2 37 | Final
+      2 37 => 2 6 | Final
+    ]]),
+  } --[[@as ModifierDocumentation]]
 end
 
 function Final:enable()
