@@ -24,20 +24,21 @@ end
 ---@param predicate fun(value: T): boolean A return of `true` means that the element should be removed.
 ---@return T[]
 local function trim(tbl, predicate)
+  local len = #tbl
+
   local start = 1
-  for i = 1, #tbl, 1 do
+  for i = 1, len, 1 do
     start = i
     if not predicate(tbl[i]) then break end
   end
 
-  local finish = #tbl
-  for i = #tbl, start, -1 do
+  local finish = len
+  for i = len, start, -1 do
     finish = i
     if not predicate(tbl[i]) then break end
   end
 
-  if start == finish then return {} end
-  if start == 1 and finish == #tbl then return tbl end
+  if start == 1 and finish == len then return tbl end
 
   local res = {}
   for i = start, finish do
