@@ -1,5 +1,6 @@
-local utils = require("lib.utils.parsing")
-local ArgType, parse_args, Comparison = utils.ArgType, utils.parse_args, utils.Comparison
+local indoc = require("lib.utils.indoc").indoc
+local parsing = require("lib.utils.parsing")
+local ArgType, parse_args, Comparison = parsing.ArgType, parsing.parse_args, parsing.Comparison
 local Weapon = require("lib.moveset").Weapon
 
 ---@class IfRenkiGauge : Check
@@ -24,12 +25,27 @@ function IfRenkiGauge.parse(parser)
   return res
 end
 
-function IfRenkiGauge:name()
+function IfRenkiGauge.name()
   return "IfRenkiGauge"
 end
 
-function IfRenkiGauge:description()
+function IfRenkiGauge.description()
   return "Checks the level of the renki gauge against the provided value."
+end
+
+function IfRenkiGauge.documentation()
+  return {
+    name = IfRenkiGauge.name(),
+    args = { {
+      name = "check",
+      type = ArgType.COMPARISON,
+      description = "Renki gauge fill check",
+    } },
+    description = IfRenkiGauge.description(),
+    example = indoc([[
+      2 6 => 2 22 | IfRenkiGauge(>= 0.5)
+    ]]),
+  } --[[@as ModifierDocumentation]]
 end
 
 function IfRenkiGauge:enable()

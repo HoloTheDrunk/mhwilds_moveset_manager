@@ -25,23 +25,23 @@ function Timescale.parse(parser)
   return res
 end
 
-function Timescale:name()
+function Timescale.name()
   return "Timescale"
 end
 
-function Timescale:description()
+function Timescale.description()
   return "Changes the player's timescale during the swap this modifier is applied to."
 end
 
-function Timescale:documentation()
+function Timescale.documentation()
   return {
-    name = self:name(),
+    name = Timescale.name(),
     args = { {
       name = "scale",
       type = ArgType.NUMBER,
       description = "Timescale multiplier",
     } },
-    description = self:description(),
+    description = Timescale.description(),
     example = indoc([[
       2 34 => 2 34 | Timescale(5.0) | Final
     ]]),

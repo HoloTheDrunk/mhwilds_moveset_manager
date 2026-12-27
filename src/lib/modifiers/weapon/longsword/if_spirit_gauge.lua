@@ -1,5 +1,6 @@
-local utils = require("lib.utils.parsing")
-local ArgType, parse_args, Comparison = utils.ArgType, utils.parse_args, utils.Comparison
+local indoc = require("lib.utils.indoc").indoc
+local parsing = require("lib.utils.parsing")
+local ArgType, parse_args, Comparison = parsing.ArgType, parsing.parse_args, parsing.Comparison
 local Weapon = require("lib.moveset").Weapon
 
 ---@class IfSpiritGauge : Check
@@ -24,12 +25,27 @@ function IfSpiritGauge.parse(parser)
   return res
 end
 
-function IfSpiritGauge:name()
+function IfSpiritGauge.name()
   return "IfSpiritGauge"
 end
 
-function IfSpiritGauge:description()
+function IfSpiritGauge.description()
   return "Checks the level of the spirit gauge against the provided value."
+end
+
+function IfSpiritGauge.documentation()
+  return {
+    name = IfSpiritGauge.name(),
+    args = { {
+      name = "check",
+      type = ArgType.COMPARISON,
+      description = "Spirit gauge level check",
+    } },
+    description = IfSpiritGauge.description(),
+    example = indoc([[
+      2 6 => 2 22 | IfSpiritGauge(>= 4)
+    ]]),
+  } --[[@as ModifierDocumentation]]
 end
 
 function IfSpiritGauge:enable()

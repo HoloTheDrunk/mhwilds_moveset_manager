@@ -13,19 +13,19 @@ function Final.parse(parser)
   } --[[@as Final]], Final), nil
 end
 
-function Final:name()
+function Final.name()
   return "Final"
 end
 
-function Final:description()
+function Final.description()
   return "Stops the swap chain after the swap this modifier is applied to."
 end
 
-function Final:documentation()
+function Final.documentation()
   return {
-    name = self:name(),
+    name = Final.name(),
     args = {},
-    description = self:description(),
+    description = Final.description(),
     example = indoc([[
       2 6 => 2 37 | Final
       2 37 => 2 6 | Final

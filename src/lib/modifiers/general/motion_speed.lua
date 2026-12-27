@@ -25,23 +25,23 @@ function MotionSpeed.parse(parser)
   return res
 end
 
-function MotionSpeed:name()
+function MotionSpeed.name()
   return "MotionSpeed"
 end
 
-function MotionSpeed:description()
+function MotionSpeed.description()
   return "Changes the player's motion speed during the swap this modifier is applied to."
 end
 
-function MotionSpeed:documentation()
+function MotionSpeed.documentation()
   return {
-    name = self:name(),
+    name = MotionSpeed.name(),
     args = { {
       name = "speed",
       type = ArgType.NUMBER,
       description = "Motion speed multiplier",
     } },
-    description = self:description(),
+    description = MotionSpeed.description(),
     example = indoc([[
       2 34 => 2 34 | MotionSpeed(5.0) | Final
     ]]),

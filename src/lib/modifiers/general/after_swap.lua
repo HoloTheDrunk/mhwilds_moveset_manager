@@ -24,23 +24,23 @@ function AfterSwap.parse(parser)
   return res, nil
 end
 
-function AfterSwap:name()
+function AfterSwap.name()
   return "AfterSwap"
 end
 
-function AfterSwap:description()
+function AfterSwap.description()
   return "Only perform the swap this modifier is applied to after another swap."
 end
 
-function AfterSwap:documentation()
+function AfterSwap.documentation()
   return {
-    name = self:name(),
+    name = AfterSwap.name(),
     args = { {
       name = "swap_id",
       type = ArgType.INTEGER,
       description = "Swap ID to check for",
     } },
-    description = self:description(),
+    description = AfterSwap.description(),
     example = indoc([[
       1: 2 6 => 2 14
       _: 2 6 => 2 22 | AfterSwap(1)

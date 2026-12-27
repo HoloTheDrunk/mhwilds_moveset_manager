@@ -27,17 +27,17 @@ function AfterMove.parse(parser)
   return res, nil
 end
 
-function AfterMove:name()
+function AfterMove.name()
   return "AfterMove"
 end
 
-function AfterMove:description()
+function AfterMove.description()
   return "Only perform the swap this modifier is applied to after a specific move."
 end
 
-function AfterMove:documentation()
+function AfterMove.documentation()
   return {
-    name = self:name(),
+    name = AfterMove.name(),
     args = {
       {
         name = "category",
@@ -50,7 +50,7 @@ function AfterMove:documentation()
         description = "Motion index within the category",
       }
     },
-    description = self:description(),
+    description = AfterMove.description(),
     example = indoc([[
       2 6 => 2 14 | AfterMove(2, 12)
     ]]),

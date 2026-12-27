@@ -34,17 +34,17 @@ function OffsetExtern.parse(parser)
   return res, nil
 end
 
-function OffsetExtern:name()
+function OffsetExtern.name()
   return "OffsetExtern"
 end
 
-function OffsetExtern:description()
+function OffsetExtern.description()
   return "Offsets the desired attribute's value by an amount."
 end
 
-function OffsetExtern:documentation()
+function OffsetExtern.documentation()
   return {
-    name = self:name(),
+    name = OffsetExtern.name(),
     args = {
       {
         name = "mod_name",
@@ -62,7 +62,7 @@ function OffsetExtern:documentation()
         description = "Amount to offset the attribute value by",
       },
     },
-    description = self:description(),
+    description = OffsetExtern.description(),
     example = indoc([[
       1 20 => 1 167 | OffsetExtern(my_mod, my_attrib, -1)
     ]]),

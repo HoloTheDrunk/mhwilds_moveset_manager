@@ -25,23 +25,23 @@ function Gravity.parse(parser)
   return res, nil
 end
 
-function Gravity:name()
+function Gravity.name()
   return "Gravity"
 end
 
-function Gravity:description()
+function Gravity.description()
   return "Changes gravity during the swap this modifier is applied to."
 end
 
-function Gravity:documentation()
+function Gravity.documentation()
   return {
-    name = self:name(),
+    name = Gravity.name(),
     args = { {
       name = "multiplier",
       type = ArgType.NUMBER,
       description = "Gravity multiplier",
     } },
-    description = self:description(),
+    description = Gravity.description(),
     example = indoc([[
       2 34 => 2 34 | Gravity(0.2) | Final
     ]]),

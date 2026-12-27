@@ -32,17 +32,17 @@ function IfExtern.parse(parser)
   return res
 end
 
-function IfExtern:name()
+function IfExtern.name()
   return "IfExtern"
 end
 
-function IfExtern:description()
+function IfExtern.description()
   return "Checks an attribute value defined by an external mod."
 end
 
-function IfExtern:documentation()
+function IfExtern.documentation()
   return {
-    name = self:name(),
+    name = IfExtern.name(),
     args = {
       {
         name = "mod_name",
@@ -60,7 +60,7 @@ function IfExtern:documentation()
         description = "Check to perform on the attribute value",
       },
     },
-    description = self:description(),
+    description = IfExtern.description(),
     example = indoc([[
       1 20 => 1 167 | IfExtern(my_mod, my_attrib, >= 1)
     ]]),

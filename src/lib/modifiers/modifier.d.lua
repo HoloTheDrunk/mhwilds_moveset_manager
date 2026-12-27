@@ -18,17 +18,17 @@ Modifier = {}
 function Modifier.parse(parser) end
 
 ---Modifier display name.
----@return string?, string? error
-function Modifier:name() end
+---@return string?
+function Modifier.name() end
 
 ---Short description of what the moveset does and detailing the different
 ---modifier arguments if relevant.
 ---@return string?
-function Modifier:description() end
+function Modifier.description() end
 
 ---Full documentation of the modifier.
 ---@return ModifierDocumentation
-function Modifier:documentation() end
+function Modifier.documentation() end
 
 ---Enable the mod and initialize whatever needs it.
 ---@return nil

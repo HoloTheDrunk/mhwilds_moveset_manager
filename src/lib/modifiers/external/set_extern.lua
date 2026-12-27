@@ -33,17 +33,17 @@ function SetExtern.parse(parser)
   return res, nil
 end
 
-function SetExtern:name()
+function SetExtern.name()
   return "SetExtern"
 end
 
-function SetExtern:description()
+function SetExtern.description()
   return "Sets the desired attribute's value."
 end
 
-function SetExtern:documentation()
+function SetExtern.documentation()
   return {
-    name = self:name(),
+    name = SetExtern.name(),
     args = {
       {
         name = "mod_name",
@@ -61,7 +61,7 @@ function SetExtern:documentation()
         description = "New value of the attribute",
       },
     },
-    description = self:description(),
+    description = SetExtern.description(),
     example = indoc([[
       2 6 => 2 22 | SetExtern(my_mod, my_attrib, 5)
     ]]),
