@@ -1,7 +1,8 @@
-local Manager = require("lib.moveset_manager")
+local Manager     = require("lib.moveset_manager")
+local Editor      = require("lib.editor.editor")
 
 ---@class GameState
-local GameState = {}
+local GameState   = {}
 GameState.__index = GameState
 function GameState.new()
   return setmetatable({
@@ -54,12 +55,14 @@ end
 
 ---@class ModSettings
 ---@field enabled boolean
+---@field show_editor boolean
 ---@field debug boolean
 
 ---@class ModState
 ---@field settings ModSettings
 ---@field game GameState
 ---@field manager Manager
+---@field editor Editor
 ---@field external table<string, ExternalMod>
 ---@field pending_registers boolean
 ---@field swap_callbacks (fun(swap: Swap): nil)[]
@@ -79,10 +82,12 @@ function ModState.new()
     {
       settings = {
         enabled = true,
+        show_editor = false,
         debug = false,
       },
       game = GameState.new(),
       manager = manager,
+      editor = Editor.new(),
       external = {},
       pending_registers = false,
       swap_callbacks = {},

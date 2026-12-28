@@ -163,6 +163,11 @@ re.on_draw_ui(function()
       end
     end
 
+    _, state.settings.show_editor = imgui.checkbox("Show editor", state.settings.show_editor)
+    if state.settings.show_editor then
+      state.editor:on_draw_ui()
+    end
+
     _, state.settings.debug = imgui.checkbox("Enable debug", state.settings.debug)
     if state.settings.debug then
       if state.game.weapon_type and imgui.collapsing_header("Moveset") then

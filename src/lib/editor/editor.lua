@@ -4,29 +4,46 @@ local FileSelector = require("lib.editor.file_selector")
 local pprint = require("lib.utils.pprint")
 local parsing = require("lib.utils.parsing")
 
-local state = {
-  pretty_display = false,
-  pop_out = false,
-  file_selector = FileSelector.new("movesets", ".moveswap")
-}
+---@class DocumentationOpen
+---@field main boolean
+---@field parameters boolean
+---@field description boolean
+---@field example boolean
+---@field counter_example boolean
 
----@type Moveset?
-local loaded_moveset = nil
----@type string?
-local load_err = nil
+---@class Editor
+---@field private pretty_display boolean
+---@field private file_selector FileSelector
+---@field private loaded_moveset Moveset?
+---@field private load_err string?
+---@field private last_documented_modifier Modifier?
+---@field private documentation_open DocumentationOpen
+local Editor = {}
+Editor.__index = Editor
 
----@type Modifier?
-local last_documented_modifier = nil
-
-local documentation_open = true
+function Editor.new()
+  return setmetatable({
+    pretty_display = false,
+    file_selector = FileSelector.new("movesets", ".moveswap"),
+    loaded_moveset = nil,
+    load_err = nil,
+    last_documented_modifier = nil,
+    documentation_open = {
+      main = true,
+      parameters = true,
+      description = true,
+      example = true,
+      counter_example = true,
+    },
+  } --[[@as Editor]], Editor)
+end
 
 ---@return nil
-local function parse_moveset()
-  if #state.file_selector.text > 0 then
-    loaded_moveset, load_err = Parser.new(state.file_selector.text):parse()
+function Editor:parse_moveset()
+  if #self.file_selector.text > 0 then
+    self.loaded_moveset, self.load_err = Parser.new(self.file_selector.text):parse()
   end
 end
-parse_moveset()
 
 ---@param input string
 ---@param pos integer
@@ -52,41 +69,46 @@ end
 
 ---@param modifier Modifier
 ---@return nil
-local function draw_modifier_documentation(modifier)
+function Editor:draw_modifier_documentation(modifier)
   local documentation = modifier.documentation()
 
-  imgui.set_next_item_open(documentation_open)
-  documentation_open = imgui.tree_node(documentation.name)
-  if documentation_open then
-    imgui.set_next_item_open(true)
-    if #documentation.args > 0 and imgui.tree_node("Parameters") then
-      for _, arg in ipairs(documentation.args) do
-        local types = parsing.decompose_arg_type(arg.type)
-        local str_types = {}
-        for i, type in ipairs(types) do
-          str_types[i] = parsing.arg_type_name[type]
-        end
-        local full_type = pprint.join(str_types, " | ")
+  imgui.set_next_item_open(self.documentation_open.main)
+  self.documentation_open.main = imgui.tree_node(documentation.name)
+  if self.documentation_open.main then
+    if #documentation.args > 0 then
+      imgui.set_next_item_open(self.documentation_open.parameters)
+      self.documentation_open.parameters = imgui.tree_node("Parameters")
+      if self.documentation_open.parameters then
+        for _, arg in ipairs(documentation.args) do
+          local types = parsing.decompose_arg_type(arg.type)
+          local str_types = {}
+          for i, type in ipairs(types) do
+            str_types[i] = parsing.arg_type_name[type]
+          end
+          local full_type = pprint.join(str_types, " | ")
 
-        imgui.text(arg.name .. " : ")
-        imgui.same_line()
-        imgui.text_colored(full_type, 0xff007fff)
-        if arg.description then
-          imgui.text_colored(arg.description, 0xffaaaaaa)
+          imgui.text(arg.name .. " : ")
+          imgui.same_line()
+          imgui.text_colored(full_type, 0xff007fff)
+          if arg.description then
+            imgui.text_colored(arg.description, 0xffaaaaaa)
+          end
         end
+
+        imgui.tree_pop()
       end
-
-      imgui.tree_pop()
     end
 
-    imgui.set_next_item_open(true)
-    if imgui.tree_node("Description") then
+    imgui.set_next_item_open(self.documentation_open.description)
+    self.documentation_open.description = imgui.tree_node("Description")
+    if self.documentation_open.description then
       imgui.text(documentation.description)
       imgui.tree_pop()
     end
 
-    imgui.set_next_item_open(true)
-    if imgui.tree_node("Example") then
+    imgui.set_next_item_open(self.documentation_open.example)
+    self.documentation_open.example = imgui.tree_node("Example")
+    if self.documentation_open.example then
       imgui.begin_rect()
       imgui.text(documentation.example)
       imgui.end_rect(0, 0)
@@ -94,8 +116,9 @@ local function draw_modifier_documentation(modifier)
     end
 
     if documentation.counter_example then
-      imgui.set_next_item_open(true)
-      if imgui.tree_node("Wrong usage") then
+      imgui.set_next_item_open(self.documentation_open.counter_example)
+      self.documentation_open.counter_example = imgui.tree_node("Erroneous usage example")
+      if self.documentation_open.counter_example then
         imgui.begin_rect()
         imgui.text(documentation.counter_example)
         imgui.end_rect(0, 0)
@@ -107,27 +130,27 @@ local function draw_modifier_documentation(modifier)
   end
 end
 
-local function draw_ui()
-  if state.file_selector:draw_ui() then parse_moveset() end
+function Editor:draw_ui()
+  if self.file_selector:draw_ui() then self:parse_moveset() end
 
   -- Editor
   local font_size = imgui.get_default_font_size()
-  local editor_size = imgui.calc_text_size(state.file_selector.text)
+  local editor_size = imgui.calc_text_size(self.file_selector.text)
       + Vector2f.new(font_size * 2, font_size * 1.75)
 
   local changed, s_start, s_end = false, 0, 0
-  changed, state.file_selector.text, s_start, s_end = imgui.input_text_multiline(
+  changed, self.file_selector.text, s_start, s_end = imgui.input_text_multiline(
     "##Editor",
-    state.file_selector.text,
+    self.file_selector.text,
     editor_size,
     32
   )
 
   -- Documentation
-  local selected_text = state.file_selector.text:sub(s_start, s_end):trim()
+  local selected_text = self.file_selector.text:sub(s_start, s_end):trim()
   local modifier = modifier_lib:get(selected_text)
   if not modifier then
-    local surround = surrounding_word(state.file_selector.text, s_start)
+    local surround = surrounding_word(self.file_selector.text, s_start)
     modifier = surround and modifier_lib:get(surround)
   end
   if not modifier then
@@ -138,13 +161,13 @@ local function draw_ui()
 
   if modifier then
     imgui.begin_rect()
-    draw_modifier_documentation(modifier)
+    self:draw_modifier_documentation(modifier)
     imgui.end_rect(0, 0)
   end
 
   -- Validation
   if changed then
-    parse_moveset()
+    self:parse_moveset()
   end
 
   if load_err then
@@ -157,18 +180,10 @@ local function draw_ui()
   end
 end
 
-re.on_draw_ui(function()
-  if imgui.tree_node("Moveset Manager Editor") then
-    _, state.pop_out = imgui.checkbox("Pop out", state.pop_out)
+function Editor:on_draw_ui()
+  imgui.begin_window("Moveset Manager Editor", true)
+  self:draw_ui()
+  imgui.end_window()
+end
 
-    if state.pop_out then
-      imgui.begin_window("Moveset Manager Editor", state.pop_out)
-      draw_ui()
-      imgui.end_window()
-    else
-      draw_ui()
-    end
-
-    imgui.tree_pop()
-  end
-end)
+return Editor
