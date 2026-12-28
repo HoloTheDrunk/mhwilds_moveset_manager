@@ -126,6 +126,7 @@ function FileSelector:draw_selector_ui()
     imgui.same_line()
     if imgui.button("Discard changes?") then
       self.text = self.files[path]
+      changed = true
     end
   end
 
