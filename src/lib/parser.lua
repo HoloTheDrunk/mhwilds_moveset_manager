@@ -243,14 +243,16 @@ function Parser:parse()
   if not metadata then return nil, err end
 
   local description = nil
-  if self.lexer:next().tok == Token["-"] then
+  local next = self.lexer:next()
+  if next and next.tok == Token["-"] then
     self.lexer:skip_line()
     description, err = self:parse_description()
     if not description then return nil, err end
   end
 
   local swaps = nil
-  if self.lexer:next().tok == Token["="] then
+  next = self.lexer:next()
+  if next and next.tok == Token["="] then
     self.lexer:skip_line()
     swaps, err = self:parse_swaps()
     if not swaps then return nil, err end
