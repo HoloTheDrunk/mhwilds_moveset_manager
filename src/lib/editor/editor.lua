@@ -75,6 +75,15 @@ function Editor:draw_modifier_documentation(modifier)
   imgui.set_next_item_open(self.documentation_open.main)
   self.documentation_open.main = imgui.tree_node(documentation.name)
   if self.documentation_open.main then
+    -- Description
+    imgui.set_next_item_open(self.documentation_open.description)
+    self.documentation_open.description = imgui.tree_node("Description")
+    if self.documentation_open.description then
+      imgui.text(documentation.description)
+      imgui.tree_pop()
+    end
+
+    -- Parameters
     if #documentation.args > 0 then
       imgui.set_next_item_open(self.documentation_open.parameters)
       self.documentation_open.parameters = imgui.tree_node("Parameters")
@@ -99,13 +108,7 @@ function Editor:draw_modifier_documentation(modifier)
       end
     end
 
-    imgui.set_next_item_open(self.documentation_open.description)
-    self.documentation_open.description = imgui.tree_node("Description")
-    if self.documentation_open.description then
-      imgui.text(documentation.description)
-      imgui.tree_pop()
-    end
-
+    -- Example
     imgui.set_next_item_open(self.documentation_open.example)
     self.documentation_open.example = imgui.tree_node("Example")
     if self.documentation_open.example then
@@ -115,6 +118,7 @@ function Editor:draw_modifier_documentation(modifier)
       imgui.tree_pop()
     end
 
+    -- Counter-example
     if documentation.counter_example then
       imgui.set_next_item_open(self.documentation_open.counter_example)
       self.documentation_open.counter_example = imgui.tree_node("Erroneous usage example")
