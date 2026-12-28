@@ -36,7 +36,8 @@ EOF
 cp ../screenshots/nexus_banner.png tmp/
 
 mkdir tmp/reframework/data
-cp -r ../examples tmp/reframework/data/movesets
+cp -r ../examples/movesets tmp/reframework/data/movesets
+cp -r ../examples/mods/*.lua tmp/reframework/autorun
 
 mv tmp "$FOLDER_NAME"
 [ -e "moveset_manager.zip" ] && rm moveset_manager.zip
