@@ -154,9 +154,9 @@ function Editor:draw_ui()
     modifier = surround and modifier_lib:get(surround)
   end
   if not modifier then
-    modifier = last_documented_modifier
+    modifier = self.last_documented_modifier
   else
-    last_documented_modifier = modifier
+    self.last_documented_modifier = modifier
   end
 
   if modifier then
@@ -170,20 +170,22 @@ function Editor:draw_ui()
     self:parse_moveset()
   end
 
-  if load_err then
+  if self.load_err then
     imgui.text_colored("Invalid moveset", 0xff7777ff)
-    if load_err then
-      imgui.text(load_err)
+    if self.load_err then
+      imgui.text(self.load_err)
     end
-  elseif loaded_moveset then
+  elseif self.loaded_moveset then
     imgui.text_colored("Valid moveset", 0xff77ff77)
   end
 end
 
+---@return boolean keep_open
 function Editor:on_draw_ui()
-  imgui.begin_window("Moveset Manager Editor", true)
+  local keep_open = imgui.begin_window("Moveset Manager Editor", true)
   self:draw_ui()
   imgui.end_window()
+  return keep_open
 end
 
 return Editor

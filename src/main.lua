@@ -165,7 +165,7 @@ re.on_draw_ui(function()
 
     _, state.settings.show_editor = imgui.checkbox("Show editor", state.settings.show_editor)
     if state.settings.show_editor then
-      state.editor:on_draw_ui()
+      state.settings.show_editor = state.editor:on_draw_ui()
     end
 
     _, state.settings.debug = imgui.checkbox("Enable debug", state.settings.debug)
