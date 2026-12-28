@@ -45,4 +45,32 @@ local function dump(value, pretty)
   end
 end
 
-return { dump = dump }
+---Array elements must have a __tostring implementation.
+---@generic T
+---@param arr T[]
+---@param sep string
+---@return string
+local function join(arr, sep)
+  local res = ""
+  local first = true
+  for _, e in ipairs(arr) do
+    if first then
+      res = tostring(e)
+    else
+      res = res .. sep .. tostring(e)
+    end
+  end
+  return res
+end
+
+---@param str string
+---@param count integer
+---@return string
+local function pad_lines(str, count)
+
+end
+
+return {
+  dump = dump,
+  join = join,
+}

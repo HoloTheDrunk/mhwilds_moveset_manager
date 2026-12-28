@@ -112,6 +112,24 @@ local ArgType = {
   COMPARISON = 1 << 3,
 }
 
+---@type table<ArgType, string>
+local arg_type_name = {}
+for name, value in pairs(ArgType) do
+  arg_type_name[value] = name
+end
+
+---@param arg_type ArgType
+---@return ArgType[]
+local function decompose_arg_type(arg_type)
+  local res = {}
+  while arg_type > 0 do
+    local v = 2 ^ math.floor(math.log(arg_type, 2))
+    arg_type = arg_type - v
+    res[#res + 1] = v --[[@as ArgType]]
+  end
+  return res
+end
+
 ---@alias ModifierArgDef { name?: string, type: ArgType, target: ProcessingTarget }
 ---@alias ModifierArgs ModifierArgDef[]
 
@@ -217,6 +235,8 @@ return {
   ComparisonType = ComparisonType,
   Comparison = Comparison,
   ArgType = ArgType,
+  arg_type_name = arg_type_name,
+  decompose_arg_type = decompose_arg_type,
   builders = builders,
   process = {
     ["not"] = process_not,

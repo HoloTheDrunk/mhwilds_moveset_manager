@@ -22,7 +22,7 @@ function FileSelector.new(folder, extension)
     files = {},
     path_cache = {},
     selected = 1, -- There will always at least be a scratch entry
-    save_as_field = "untitled",
+    save_as_field = "",
     discard = false,
     text = "",
   } --[[@as FileSelector]], FileSelector)
@@ -100,24 +100,22 @@ function FileSelector:draw_selector_ui()
   end
 
   local path = self.path_cache[self.selected]
-  local unsaved = not self.discard and (                        -- Not discarding changes and...
-    path == scratch_name and #self.text > 0                     -- - Scratch is non-empty
-    or (path ~= scratch_name and self.text ~= self.files[path]) -- - File has changed
-  )
+  local unsaved = path == scratch_name and #self.text > 0         -- - Scratch is non-empty
+      or (path ~= scratch_name and self.text ~= self.files[path]) -- - File has changed
 
   imgui.begin_disabled(unsaved)
 
   local changed = false
   imgui.push_item_width(imgui.calc_text_size(longest_path).x + 80)
   changed, self.selected = imgui.combo("File", self.selected, self.path_cache)
+  path = self.path_cache[self.selected]
   imgui.pop_item_width()
   if changed then
-    if self.path_cache[self.selected] ~= scratch_name then
-      self.text = self.files[self.path_cache[self.selected]]
+    if path ~= scratch_name then
+      self.text = self.files[path]
     else
       self.text = ""
     end
-    self.discard = false
   end
 
   imgui.end_disabled()
@@ -127,7 +125,7 @@ function FileSelector:draw_selector_ui()
     imgui.text_colored("UNSAVED", 0xff7777ff)
     imgui.same_line()
     if imgui.button("Discard changes?") then
-      self.discard = true
+      self.text = self.files[path]
     end
   end
 
@@ -148,7 +146,7 @@ end
 ---@private
 ---@return boolean updated
 function FileSelector:draw_save_as_ui()
-  local full_path = string.format("%s\\%s.lua", self.folder, self.save_as_field)
+  local full_path = string.format("%s\\%s%s", self.folder, self.save_as_field, self.extension)
   local path_exists = false
   for _, path in ipairs(self.path_cache) do
     if path == full_path then
@@ -159,12 +157,11 @@ function FileSelector:draw_save_as_ui()
 
   local updated = false
 
-  imgui.begin_disabled(path_exists or not self.text)
+  imgui.begin_disabled(path_exists or not self.text or #self.save_as_field == 0)
   if imgui.button("Save As New:") and self.text then
-    local path = self.folder .. "\\" .. self.save_as_field .. ".lua"
-    fs.write(path, self.text)
+    fs.write(full_path, self.text)
     self:load_files()
-    self.selected = self:get_path_id(path) or self.selected
+    self.selected = self:get_path_id(full_path) or self.selected
     self.save_as_field = ""
     updated = true
   end
@@ -176,7 +173,7 @@ function FileSelector:draw_save_as_ui()
 
   local w = imgui.calc_text_size(self.save_as_field).x
   imgui.push_item_width(w + 20)
-  _, self.save_as_field = imgui.input_text(".lua", self.save_as_field, 32768)
+  _, self.save_as_field = imgui.input_text(self.extension, self.save_as_field, 32768)
   imgui.pop_item_width()
 
   if path_exists then
