@@ -79,8 +79,11 @@ end
 
 ---@return nil
 function Logger:on_draw_ui()
-  if not imgui.collapsing_header("Logs") or #self.logs == 0 then return end
+  if not imgui.collapsing_header("Logs") then return end
 
+  local is_empty = #self.logs == 0
+
+  imgui.begin_disabled(is_empty)
   if imgui.button("Copy to clipboard") then
     local res = ""
     for i = #self.logs, 1, -1 do
@@ -102,6 +105,7 @@ function Logger:on_draw_ui()
     self.logs = {}
     self.head = 1
   end
+  imgui.end_disabled()
 
   local filter = Logger.ui_filter
   for i, sev in ipairs({ "debug", "info", "warn", "error" }) do
@@ -110,6 +114,8 @@ function Logger:on_draw_ui()
     end
     _, filter[sev] = imgui.checkbox(sev, filter[sev])
   end
+
+  if is_empty then return end
 
   imgui.begin_rect()
   for i = #self.logs, math.max(1, #self.logs - 10), -1 do

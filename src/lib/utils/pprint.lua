@@ -63,13 +63,6 @@ local function join(arr, sep)
   return res
 end
 
----@param str string
----@param count integer
----@return string
-local function pad_lines(str, count)
-
-end
-
 return {
   dump = dump,
   join = join,
