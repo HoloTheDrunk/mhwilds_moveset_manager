@@ -11,6 +11,7 @@ function GameState.new()
 end
 
 ---@return boolean success false if something failed to get initialized
+---@return boolean? weapon_changed
 function GameState:init()
   if not self.player_mgr then
     self.player_mgr = sdk.get_managed_singleton("app.PlayerManager")
@@ -30,17 +31,20 @@ function GameState:init()
   return self:update_weapon()
 end
 
----@return boolean success
+---@return boolean success, boolean changed
 function GameState:update_weapon()
   ---@type boolean, integer?
   local _, new_weapon_type = pcall(self.hunter_character.call, self.hunter_character, "get_WeaponType")
-  if not new_weapon_type then return false end
-  if self.weapon_type ~= new_weapon_type then
+  if not new_weapon_type then return false, false end
+
+  local weapon_changed = self.weapon_type ~= new_weapon_type
+  if weapon_changed then
     self.weapon_type = new_weapon_type
     self.weapon_handling = self.hunter_character:call("get_WeaponHandling")
-    if not self.weapon_handling then return false end
+    if not self.weapon_handling then return false, weapon_changed end
   end
-  return true
+
+  return true, weapon_changed
 end
 
 ---@class Control

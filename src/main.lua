@@ -94,9 +94,10 @@ if change_action_req_method then
 end
 
 re.on_frame(function()
-  if not state.game:init() then return end
+  local init_success, weapon_changed = state.game:init()
+  if not init_success then return end
 
-  if state.pending_registers then
+  if state.pending_registers or weapon_changed then
     state:update_external_mods()
   end
 
@@ -170,6 +171,19 @@ re.on_draw_ui(function()
 
     _, state.settings.debug = imgui.checkbox("Enable debug", state.settings.debug)
     if state.settings.debug then
+      if imgui.collapsing_header("External Mods") then
+        imgui.text("Mods that have registered themselves within this one so far:")
+        for name, mod in pairs(state.external) do
+          imgui.text(name)
+          imgui.same_line()
+          if mod.enabled then
+            imgui.text_colored("ENABLED", 0xff77ff77)
+          else
+            imgui.text_colored("DISABLED", 0xff7777ff)
+          end
+        end
+      end
+
       if state.game.weapon_type and imgui.collapsing_header("Moveset") then
         local mv = state.manager:get_active_moveset(state.game.weapon_type)
         imgui.text(tostring(mv))
@@ -190,8 +204,9 @@ re.on_draw_ui(function()
         if state.game.weapon_type then
           imgui.text("Weapon: " .. tostring(state.game.weapon_type))
           local mv = state.manager:get_active_moveset(state.game.weapon_type)
-          local active = state.manager.weapons[ state.game.weapon_type --[[@as Weapon]] ].active
-          if mv then
+          local mvs = state.manager.weapons[ state.game.weapon_type --[[@as Weapon]] ]
+          local active = mvs and mvs.active or nil
+          if mv and active then
             imgui.text(string.format("Active moveset: %s (%s)", active, mv.name))
           else
             imgui.text("No active moveset")
