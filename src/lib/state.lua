@@ -60,9 +60,11 @@ end
 ---@class ModSettings
 ---@field enabled boolean
 ---@field show_editor boolean
+---@field show_editor_always boolean Show in on_frame instead of on_draw_ui.
 ---@field debug boolean
 
 ---@class ModState
+---@field visible boolean
 ---@field settings ModSettings
 ---@field game GameState
 ---@field manager Manager
@@ -82,16 +84,21 @@ function ModState.new()
   manager:load_movesets()
   manager:load_config()
 
+  local editor = Editor.new()
+  editor:on_save(function(_) manager:reload() end)
+
   return setmetatable(
     {
+      visible = false,
       settings = {
         enabled = true,
         show_editor = false,
+        show_editor_always = false,
         debug = false,
       },
       game = GameState.new(),
       manager = manager,
-      editor = Editor.new(),
+      editor = editor,
       external = {},
       pending_registers = false,
       swap_callbacks = {},

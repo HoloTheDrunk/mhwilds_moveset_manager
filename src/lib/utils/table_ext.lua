@@ -48,7 +48,48 @@ local function trim(tbl, predicate)
   return res
 end
 
+---@generic T, U
+---@param arr T[]
+---@param mapping fun(index: integer, value: T): U
+---@return U[]
+local function map(arr, mapping)
+  local res = {}
+  for i, value in ipairs(arr) do
+    res[i] = mapping(i, value)
+  end
+  return res
+end
+
+---@generic K, V, U
+---@param tbl table<K, V>
+---@param mapping fun(key: K, value: V): U
+---@return table<K, U>
+local function map_dict(tbl, mapping)
+  local res = {}
+  for k, v in pairs(tbl) do
+    res[k] = mapping(k, v)
+  end
+  return res
+end
+
+---@generic K, V, U
+---@param tbl table<K, V>
+---@param mapping fun(key: K, value: V): U
+---@return U[]
+local function dict_to_arr(tbl, mapping)
+  local res = {}
+  local i = 1
+  for k, v in pairs(tbl) do
+    res[i] = mapping(k, v)
+    i = i + 1
+  end
+  return res
+end
+
 return {
   min_by_key = min_by_key,
   trim = trim,
+  map = map,
+  map_dict = map_dict,
+  dict_to_arr = dict_to_arr,
 }

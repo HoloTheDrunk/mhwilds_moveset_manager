@@ -94,6 +94,15 @@ if change_action_req_method then
 end
 
 re.on_frame(function()
+  if state.settings.show_editor
+      and (
+        reframework:is_drawing_ui() and not state.visible
+        or not reframework:is_drawing_ui() and state.settings.show_editor_always
+      )
+  then
+    state.settings.show_editor = state.editor:on_draw_ui()
+  end
+
   local init_success, weapon_changed = state.game:init()
   if not init_success then return end
 
@@ -141,91 +150,97 @@ re.on_frame(function()
 end)
 
 re.on_draw_ui(function()
-  if imgui.tree_node("Moveset Manager") then
-    _, state.settings.enabled = imgui.checkbox("Enable", state.settings.enabled)
-    imgui.begin_disabled(not state.settings.enabled)
+  state.visible = imgui.tree_node("Moveset Manager")
+  if not state.visible then return end
 
-    if imgui.button("Reload") then state.manager:reload() end
-    imgui.same_line()
-    if imgui.button("Save config") then state.manager:save_config() end
-    imgui.same_line()
-    if imgui.button("Load config") then state.manager:load_config() end
+  _, state.settings.enabled = imgui.checkbox("Enable", state.settings.enabled)
+  imgui.begin_disabled(not state.settings.enabled)
 
-    local success, ret = pcall(state.manager.draw_ui, state.manager, state.external)
-    if success and ret then state:update_external_mods() end
+  if imgui.button("Reload") then state.manager:reload() end
+  imgui.same_line()
+  if imgui.button("Save config") then state.manager:save_config() end
+  imgui.same_line()
+  if imgui.button("Load config") then state.manager:load_config() end
 
-    if state.game.weapon_type then
-      local tbl = state.manager.weapons[state.game.weapon_type]
-      if tbl and tbl.active then
-        imgui.text(tbl.movesets[tbl.active].name)
-        if tbl.movesets[tbl.active].description then
-          imgui.text(tbl.movesets[tbl.active].description)
-        end
+  local success, ret = pcall(state.manager.draw_ui, state.manager, state.external)
+  if success and ret then state:update_external_mods() end
+
+  if state.game.weapon_type then
+    local tbl = state.manager.weapons[state.game.weapon_type]
+    if tbl and tbl.active then
+      imgui.text(tbl.movesets[tbl.active].name)
+      if tbl.movesets[tbl.active].description then
+        imgui.text(tbl.movesets[tbl.active].description)
       end
     end
-
-    _, state.settings.show_editor = imgui.checkbox("Show editor", state.settings.show_editor)
-    if state.settings.show_editor then
-      state.settings.show_editor = state.editor:on_draw_ui()
-    end
-
-    _, state.settings.debug = imgui.checkbox("Enable debug", state.settings.debug)
-    if state.settings.debug then
-      if imgui.collapsing_header("External Mods") then
-        imgui.text("Mods that have registered themselves within this one so far:")
-        for name, mod in pairs(state.external) do
-          imgui.text(name)
-          imgui.same_line()
-          if mod.enabled then
-            imgui.text_colored("ENABLED", 0xff77ff77)
-          else
-            imgui.text_colored("DISABLED", 0xff7777ff)
-          end
-        end
-      end
-
-      if state.game.weapon_type and imgui.collapsing_header("Moveset") then
-        local mv = state.manager:get_active_moveset(state.game.weapon_type)
-        imgui.text(tostring(mv))
-      end
-
-      Logger:on_draw_ui()
-
-      if state.game:init() and imgui.collapsing_header("Stats") then
-        imgui.text(string.format("TimeScale: %s",
-          state.game.player
-          :call("get_Controller")
-          :call("get_GameObject")
-          :call("get_TimeScale")
-        ))
-        imgui.text(string.format("ActionMotionSpeed: %s", state.game.hunter_character:call("get_ActionMotionSpeed")))
-        imgui.text(string.format("Gravity: %s", state.game.hunter_character:call("get_Gravity2")))
-
-        if state.game.weapon_type then
-          imgui.text("Weapon: " .. tostring(state.game.weapon_type))
-          local mv = state.manager:get_active_moveset(state.game.weapon_type)
-          local mvs = state.manager.weapons[ state.game.weapon_type --[[@as Weapon]] ]
-          local active = mvs and mvs.active or nil
-          if mv and active then
-            imgui.text(string.format("Active moveset: %s (%s)", active, mv.name))
-          else
-            imgui.text("No active moveset")
-          end
-        end
-      end
-
-      if imgui.collapsing_header("Action Log") and #state.actions > 0 then
-        local top = #state.actions
-        local bottom = math.max(1, #state.actions - 10)
-        for i = top, bottom, -1 do
-          local action = state.actions[i]
-          local text = string.format("%d: %d", action[1], action[2])
-          imgui.text(text)
-        end
-      end
-    end
-
-    imgui.end_disabled()
-    imgui.tree_pop()
   end
+
+  _, state.settings.show_editor = imgui.checkbox("Show editor", state.settings.show_editor)
+  if state.settings.show_editor then
+    state.settings.show_editor = state.editor:on_draw_ui()
+  end
+  imgui.same_line()
+  imgui.begin_disabled(not state.settings.show_editor)
+  _, state.settings.show_editor_always = imgui.checkbox(
+    "Always##Show editor", state.settings.show_editor_always)
+  imgui.end_disabled()
+
+  _, state.settings.debug = imgui.checkbox("Enable debug", state.settings.debug)
+  if state.settings.debug then
+    if imgui.collapsing_header("External Mods") then
+      imgui.text("Mods that have registered themselves within this one so far:")
+      for name, mod in pairs(state.external) do
+        imgui.text(name)
+        imgui.same_line()
+        if mod.enabled then
+          imgui.text_colored("ENABLED", 0xff77ff77)
+        else
+          imgui.text_colored("DISABLED", 0xff7777ff)
+        end
+      end
+    end
+
+    if state.game.weapon_type and imgui.collapsing_header("Moveset") then
+      local mv = state.manager:get_active_moveset(state.game.weapon_type)
+      imgui.text(tostring(mv))
+    end
+
+    Logger:on_draw_ui()
+
+    if state.game:init() and imgui.collapsing_header("Stats") then
+      imgui.text(string.format("TimeScale: %s",
+        state.game.player
+        :call("get_Controller")
+        :call("get_GameObject")
+        :call("get_TimeScale")
+      ))
+      imgui.text(string.format("ActionMotionSpeed: %s", state.game.hunter_character:call("get_ActionMotionSpeed")))
+      imgui.text(string.format("Gravity: %s", state.game.hunter_character:call("get_Gravity2")))
+
+      if state.game.weapon_type then
+        imgui.text("Weapon: " .. tostring(state.game.weapon_type))
+        local mv = state.manager:get_active_moveset(state.game.weapon_type)
+        local mvs = state.manager.weapons[ state.game.weapon_type --[[@as Weapon]] ]
+        local active = mvs and mvs.active or nil
+        if mv and active then
+          imgui.text(string.format("Active moveset: %s (%s)", active, mv.name))
+        else
+          imgui.text("No active moveset")
+        end
+      end
+    end
+
+    if imgui.collapsing_header("Action Log") and #state.actions > 0 then
+      local top = #state.actions
+      local bottom = math.max(1, #state.actions - 10)
+      for i = top, bottom, -1 do
+        local action = state.actions[i]
+        local text = string.format("%d: %d", action[1], action[2])
+        imgui.text(text)
+      end
+    end
+  end
+
+  imgui.end_disabled()
+  imgui.tree_pop()
 end)

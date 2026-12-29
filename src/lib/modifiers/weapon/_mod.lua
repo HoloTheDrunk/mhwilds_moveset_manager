@@ -1,3 +1,5 @@
+local data = require("lib.data")
+
 return {
-  longsword = require("lib.modifiers.weapon.longsword._mod"),
+  [data.Weapon.LongSword] = require("lib.modifiers.weapon.longsword._mod"),
 }

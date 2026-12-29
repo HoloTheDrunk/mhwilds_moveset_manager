@@ -1,3 +1,6 @@
+---@class FileSelectorCallbacks
+---@field on_save (fun(fs: FileSelector): nil)[]
+
 ---@class FileSelector
 ---@field private folder string
 ---@field private extension string
@@ -6,6 +9,7 @@
 ---@field private selected integer Scratch pad if nil.
 ---@field private save_as_field string
 ---@field private discard boolean
+---@field private callbacks FileSelectorCallbacks
 ---@field text string Text contained in the currently selected file.
 local FileSelector = {}
 FileSelector.__index = FileSelector
@@ -25,6 +29,9 @@ function FileSelector.new(folder, extension)
     save_as_field = "",
     discard = false,
     text = "",
+    callbacks = {
+      on_save = {},
+    },
   } --[[@as FileSelector]], FileSelector)
 
   res:load_files()
@@ -140,6 +147,7 @@ function FileSelector:draw_save_ui()
   if imgui.button("Save") and self.text then
     fs.write(self.path_cache[self.selected], self.text)
     self.files[self.path_cache[self.selected]] = self.text
+    for _, callback in ipairs(self.callbacks.on_save) do callback(self) end
   end
   imgui.end_disabled()
 end
@@ -165,6 +173,7 @@ function FileSelector:draw_save_as_ui()
     self.selected = self:get_path_id(full_path) or self.selected
     self.save_as_field = ""
     updated = true
+    for _, callback in ipairs(self.callbacks.on_save) do callback(self) end
   end
   imgui.end_disabled()
   imgui.same_line()
@@ -202,6 +211,12 @@ function FileSelector:draw_ui()
   updated = updated or self:draw_save_as_ui()
 
   return updated
+end
+
+---@param fn fun(fs: FileSelector): nil
+---@return nil
+function FileSelector:on_save(fn)
+  self.callbacks.on_save[#self.callbacks.on_save + 1] = fn
 end
 
 return FileSelector

@@ -18,12 +18,12 @@ Modifier = {}
 function Modifier.parse(parser) end
 
 ---Modifier display name.
----@return string?
+---@return string
 function Modifier.name() end
 
 ---Short description of what the moveset does and detailing the different
 ---modifier arguments if relevant.
----@return string?
+---@return string
 function Modifier.description() end
 
 ---Full documentation of the modifier.

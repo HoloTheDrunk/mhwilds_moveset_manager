@@ -1,10 +1,12 @@
+local data = require("lib.data")
+
 ---@alias ModifierCategory table<string, Modifier>
 
 ---@class ModifierLib
 ---@field special ModifierCategory
 ---@field general ModifierCategory
 ---@field external ModifierCategory
----@field weapon_specific table<Weapon, ModifierCategory>
+---@field weapon table<Weapon, ModifierCategory>
 local ModifierLib = {
   special = require("lib.modifiers.special._mod"),
   general = require("lib.modifiers.general._mod"),
@@ -13,20 +15,20 @@ local ModifierLib = {
 } --[[@as ModifierLib]]
 
 ---@param name string
----@return Modifier?
+---@return Modifier?, string[]? path
 function ModifierLib:get(name)
   local special = self.special[name]
-  if special then return special end
+  if special then return special, { "special" } end
 
   local general = self.general[name]
-  if general then return general end
+  if general then return general, { "general" } end
 
   local external = self.external[name]
-  if external then return external end
+  if external then return external, { "external" } end
 
-  for _, weapon_category in pairs(self.weapon) do
+  for id, weapon_category in pairs(self.weapon) do
     local weapon = weapon_category[name]
-    if weapon then return weapon end
+    if weapon then return weapon, { "weapon_category", data.weapon_name[id] } end
   end
 
   return nil
