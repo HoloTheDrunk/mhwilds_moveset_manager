@@ -104,6 +104,18 @@ local function process_comparison(_, ltok, dst, field)
   end
 end
 
+---@type ProcessingFunc
+local function process_boolean(lexer, ltok, dst, field)
+  local str = lexer:from_span(ltok.span)
+  if str == "true" then
+    dst[field] = true
+  elseif str == "false" then
+    dst[field] = false
+  else
+    return ("Expected boolean (true/false), got '%s'"):format(str)
+  end
+end
+
 ---@enum ArgType
 local ArgType = {
   INTEGER = 1,
@@ -203,11 +215,20 @@ local function build_comparison_arg_sequence(target)
   }
 end
 
+---@param target ProcessingTarget
+---@return Sequence
+local function build_boolean_arg_sequence(target)
+  return {
+    { tok = Token.IDENTIFIER, process = { target, process_boolean } },
+  }
+end
+
 local builders = {
   [ArgType.INTEGER] = build_integer_arg_sequence,
   [ArgType.NUMBER] = build_number_arg_sequence,
   [ArgType.IDENTIFIER] = build_identifier_arg_sequence,
   [ArgType.COMPARISON] = build_comparison_arg_sequence,
+  [ArgType.BOOLEAN] = build_boolean_arg_sequence,
 }
 
 ---@param parser Parser

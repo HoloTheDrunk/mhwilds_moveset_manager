@@ -1,6 +1,6 @@
 local indoc = require("lib.utils.indoc").indoc
 local parsing = require("lib.utils.parsing")
-local ArgType, parse_args, Comparison = parsing.ArgType, parsing.parse_args, parsing.Comparison
+local ArgType, parse_args = parsing.ArgType, parsing.parse_args
 local Weapon = require("lib.moveset").Weapon
 
 ---@class IfHasExtracts : Check
@@ -36,7 +36,7 @@ function IfHasExtracts.name()
 end
 
 function IfHasExtracts.description()
-  return "Checks what extracts player has."
+  return "Checks what extracts the player has. A value of false means the extract isn't checked."
 end
 
 function IfHasExtracts.documentation()
@@ -45,19 +45,19 @@ function IfHasExtracts.documentation()
     args = { {
       name = "red",
       type = ArgType.BOOLEAN,
-      description = "Red Extract check",
+      description = "Red extract check",
     }, {
       name = "white",
       type = ArgType.BOOLEAN,
-      description = "White Extract check",
-    },{
+      description = "White extract check",
+    }, {
       name = "orange",
       type = ArgType.BOOLEAN,
-      description = "Orange Extract check",
+      description = "Orange extract check",
     } },
     description = IfHasExtracts.description(),
     example = indoc([[
-      2 6 => 2 22 | IfHasExtracts(true, false, true)
+      2 0 => 2 3 | IfHasExtracts(true, false, false)
     ]]),
   } --[[@as ModifierDocumentation]]
 end
@@ -72,12 +72,12 @@ end
 
 function IfHasExtracts:check(state)
   if not state.game.weapon_type == Weapon.InsectGlaive then return false end
-  local red = state.game.weapon_handling:call("get_IsRed")
-  local white = state.game.weapon_handling:call("get_IsWhite")
-  local orange = state.game.weapon_handling:call("get_IsOrange")
-  return (not self.red or self.red == red)
-  and (not self.white or self.white == white)
-  and (not self.orange or self.orange == orange)
+
+  if self.red and not state.game.weapon_handling:call("get_IsRed") then return false end
+  if self.white and not state.game.weapon_handling:call("get_IsWhite") then return false end
+  if self.orange and not state.game.weapon_handling:call("get_IsOrange") then return false end
+
+  return true
 end
 
 function IfHasExtracts:__tostring()

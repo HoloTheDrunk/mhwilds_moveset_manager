@@ -1,4 +1,5 @@
 local data = require("lib.data")
+local Logger = require("lib.utils.logger")
 
 ---@alias ModifierCategory table<string, Modifier>
 
@@ -27,6 +28,7 @@ function ModifierLib:get(name)
   if external then return external, { "external" } end
 
   for id, weapon_category in pairs(self.weapon) do
+    Logger:log("debug", "checking " .. tostring(id))
     local weapon = weapon_category[name]
     if weapon then return weapon, { "weapon_category", data.weapon_name[id] } end
   end
