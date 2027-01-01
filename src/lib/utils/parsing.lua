@@ -110,6 +110,7 @@ local ArgType = {
   NUMBER = 1 << 1,
   IDENTIFIER = 1 << 2,
   COMPARISON = 1 << 3,
+  BOOLEAN = 1 << 4,
 }
 
 ---@type table<ArgType, string>
