@@ -68,12 +68,9 @@ end
 
 ---@type ProcessingFunc
 local function process_number_decimals(lexer, tok, dst, field)
-  local str = lexer:from_span(tok.span) --[[@as string]]
+  local str = "0." .. lexer:from_span(tok.span) --[[@as string]]
   local num = tonumber(str) --[[@as number]]
-  if num == 0 then return end
-  local exp = math.floor(math.log(num, 10))
-  local dec = num / (10 ^ (exp + 1))
-  dst[field] = dst[field] + dec
+  dst[field] = dst[field] + num
 end
 
 ---@type ProcessingFunc

@@ -56,6 +56,7 @@ local function join(arr, sep)
   for _, e in ipairs(arr) do
     if first then
       res = tostring(e)
+      first = true
     else
       res = res .. sep .. tostring(e)
     end
